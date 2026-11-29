@@ -1,4 +1,4 @@
-# Jeux gelés : stockés octet par octet (pas de conversion des fins de ligne),
-# sinon leurs SHA-256 de référence ne correspondent plus après un clone.
+# Jeux gelés : empreintes SHA-256 vérifiées octet par octet, ne jamais convertir les fins de ligne.
 data/test_locked/** -text
-data/dev/questions_dev_v2.csv -text
+*.pdf binary
+*.png binary

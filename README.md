@@ -1,6 +1,48 @@
 # LegalTN
 
 Projet NLP sur le Code du travail tunisien en arabe et français.
+
+## Palier Silver (novembre 2026)
+
+Environnement : le disque C étant presque plein, Python, caches et modèles sont sur
+`D:\LegalTN-cache` (modifiable par la variable `LEGALTN_CACHE`).
+
+```powershell
+. .\env_silver.ps1                       # variables + chemin du Python Silver ($Py)
+& $Py -m pip install torch --index-url https://download.pytorch.org/whl/cu126
+& $Py -m pip install -r requirements-silver.txt
+```
+
+**Démonstration de validation : scénario complet dans [`DEMO_SILVER.md`](DEMO_SILVER.md), lancement
+vérifié en une commande : `.\demo_silver.ps1`.**
+
+Démo Silver (recherche hybride BM25 + e5, abstention par langue, citation bilingue,
+étapes visibles) : `.\demarrer.ps1 -Port 18765 -Moteur hybride` puis http://127.0.0.1:18765/.
+`-Moteur bm25` (défaut) garde la démo Bronze en bibliothèque standard seule.
+Si PowerShell bloque les scripts non signés, lancez le script avec une politique
+limitée au processus, depuis le dossier du projet :
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\demarrer.ps1 -Port 18765 -Moteur bm25
+```
+
+Le moteur hybride nécessite l'environnement et le modèle e5 déjà installés dans
+`LEGALTN_CACHE` (par défaut `D:\LegalTN-cache`). Pour vérifier l'interface sans ces
+dépendances, utilisez `-Moteur bm25`.
+
+Si Ollama tourne avec `qwen2.5:3b`, la démo hybride ajoute une **réponse rédigée** (citation
+forcée : une réponse qui cite un article absent des extraits est remplacée par l'abstention)
+et un bouton **« Résumé en langage clair »** par article (`POST /resumer`). Sans Ollama, elle
+affiche les extraits seuls et l'indique dans les étapes. `GET /health` renvoie `llm: true|false`.
+
+| Composant | Code | Résultats |
+|---|---|---|
+| Alignement AR↔FR par embeddings (LaBSE, e5) | `src/alignement_embeddings/` | `reports/silver/alignement/RESULTATS.md` |
+| Recherche dense / hybride bilingue | `src/rag/recherche.py`, `service.py` | `reports/silver/rag/RESULTATS.md` |
+| LLM (Ollama, 3 stratégies de prompting) | `src/rag/generer.py` | branché dans la démo ; mesures non faites : Ollama à installer |
+| NER fine-tuné (CamemBERT, AraBERT, XLM-R) | `src/ner_juridique/` | en attente des lots corrigés (`data/a_annoter/`) |
+
+Les sections suivantes décrivent l'état Bronze repris.
 Cette copie est en cours de récupération. L'alignement, la démonstration BM25
 et un adaptateur HTTP local fonctionnent. Les corpus AR/FR, le PDF source et les
 caches OCR sont disponibles. Trois fichiers gelés ont été récupérés et la suite
@@ -29,7 +71,7 @@ L'adaptateur `api.py` et le lanceur ci-dessous ont été ajoutés pendant la rep
 ils ne proviennent pas de l'API Codex manquante :
 
 ```powershell
-.\demarrer.ps1 -Port 18765
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\demarrer.ps1 -Port 18765 -Moteur bm25
 ```
 
 Alternative : `python -X utf8 api.py --port 18765`.
